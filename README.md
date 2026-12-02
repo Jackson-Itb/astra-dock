@@ -6,7 +6,7 @@ Automation addon for Ad Astra on NeoForge 1.21.1. Create is not a dependency. Fu
 
 Right-click any piece of a launch pad with an empty hand. Type a name, like `Earth 1` or `Moon 2`, and save it.
 
-- The name floats above the center of the pad.
+- The name floats a few blocks above the center, clear of a parked rocket.
 - Two pads cannot share a name, even on different planets.
 - An empty name clears it. Breaking the pad clears it.
 - A rocket sitting on the center does not block this. Click an edge piece.

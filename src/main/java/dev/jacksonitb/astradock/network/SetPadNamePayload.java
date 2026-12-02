@@ -18,7 +18,7 @@ public record SetPadNamePayload(BlockPos pos, String name) implements CustomPack
     public static final Type<SetPadNamePayload> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(AstraDock.MOD_ID, "set_pad_name"));
     public static final StreamCodec<RegistryFriendlyByteBuf, SetPadNamePayload> STREAM_CODEC = StreamCodec.composite(
             BlockPos.STREAM_CODEC, SetPadNamePayload::pos,
-            ByteBufCodecs.stringUtf8(64), SetPadNamePayload::name,
+            ByteBufCodecs.stringUtf8(256), SetPadNamePayload::name,
             SetPadNamePayload::new);
 
     @Override

@@ -11,12 +11,12 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -93,32 +93,37 @@ public final class PadNames extends SavedData {
     }
 
     private UUID spawnLabel(ServerLevel level, BlockPos controller, String name) {
-        Vec3 at = Vec3.atCenterOf(controller).add(0.0, 0.45, 0.0);
+        // A parked rocket occupies the center. Keep the text above the nose.
+        Vec3 at = Vec3.atBottomCenterOf(controller).add(0.0, 4.25, 0.0);
         CompoundTag tag = new CompoundTag();
         tag.putString("id", "minecraft:text_display");
         tag.putString("text", Component.Serializer.toJson(labelText(name), level.registryAccess()));
         tag.putString("billboard", "center");
-        tag.putInt("line_width", 120);
+        tag.putString("alignment", "center");
+        tag.putInt("line_width", 200);
         tag.putInt("background", 0x66000000);
         tag.putBoolean("see_through", true);
-        tag.putBoolean("shadow", false);
-        tag.putFloat("view_range", 0.5F);
+        tag.putBoolean("shadow", true);
+        tag.putFloat("view_range", 1.0F);
+        tag.putBoolean("Invulnerable", true);
+        tag.putBoolean("Silent", true);
+        tag.putBoolean("NoGravity", true);
+        CompoundTag brightness = new CompoundTag();
+        brightness.putInt("block", 15);
+        brightness.putInt("sky", 15);
+        tag.put("brightness", brightness);
         ListTag pos = new ListTag();
         pos.add(DoubleTag.valueOf(at.x));
         pos.add(DoubleTag.valueOf(at.y));
         pos.add(DoubleTag.valueOf(at.z));
         tag.put("Pos", pos);
-        Entity entity = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.COMMAND, created -> {
-            created.setInvulnerable(true);
-            created.setSilent(true);
-            created.setNoGravity(true);
-            created.addTag("astra_dock_pad_label");
-            return created;
-        });
-        if (entity == null) {
+        ListTag tags = new ListTag();
+        tags.add(StringTag.valueOf("astra_dock_pad_label"));
+        tag.put("Tags", tags);
+        Entity entity = EntityType.loadEntityRecursive(tag, level, created -> created);
+        if (entity == null || !level.addFreshEntity(entity)) {
             return null;
         }
-        level.addFreshEntity(entity);
         return entity.getUUID();
     }
 
