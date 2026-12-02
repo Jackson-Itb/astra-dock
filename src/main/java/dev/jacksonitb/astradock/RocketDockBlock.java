@@ -10,6 +10,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
@@ -34,6 +35,11 @@ public class RocketDockBlock extends Block implements EntityBlock {
             return null;
         }
         return (level1, pos, state1, blockEntity) -> ((RocketDockBlockEntity) blockEntity).serverTick();
+    }
+
+    @Override
+    protected boolean isRedstoneConductor(BlockState state, BlockGetter level, BlockPos pos) {
+        return false;
     }
 
     @Override

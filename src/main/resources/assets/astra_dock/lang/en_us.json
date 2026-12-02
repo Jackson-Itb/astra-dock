@@ -3,7 +3,7 @@
   "itemGroup.astra_dock": "Astra Dock",
   "block.astra_dock.rocket_dock.tooltip": "Funnels move cargo. Fluid pipes fill the tank.",
   "block.astra_dock.rocket_dock.tooltip.fuel": "Buckets in the rocket's fuel slots stay untouched.",
-  "block.astra_dock.rocket_dock.tooltip.redstone": "A redstone pulse starts the countdown. Pulse again to cancel.",
+  "block.astra_dock.rocket_dock.tooltip.redstone": "Put the lever or dust on this block. A lever on a nearby block does not count.",
   "message.astra_dock.no_rocket": "Rocket Dock at %s %s %s saw redstone, but no parked rocket is on the pad.",
   "message.astra_dock.already_launching": "Rocket Dock at %s %s %s ignored the pulse. That rocket is already launching.",
   "message.astra_dock.not_enough_fuel": "Rocket Dock at %s %s %s refused to launch. Not enough fuel. No destination is set, so it would not have gone to another planet anyway.",
