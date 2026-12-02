@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import dev.jacksonitb.astradock.Messages;
 import earth.terrarium.adastra.common.tags.ModBlockTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -57,21 +58,21 @@ public final class PadNames extends SavedData {
                 entries.remove(key);
                 setDirty();
             }
-            return Component.translatable("message.astra_dock.pad_cleared");
+            return Messages.text("message.astra_dock.pad_cleared");
         }
         for (Map.Entry<String, Entry> other : entries.entrySet()) {
             if (other.getKey().equals(key)) {
                 continue;
             }
             if (other.getValue().name.equalsIgnoreCase(name)) {
-                return Component.translatable("message.astra_dock.pad_taken", name);
+                return Messages.text("message.astra_dock.pad_taken", name);
             }
         }
         discardLabel(level, current);
         UUID label = spawnLabel(level, controller, name);
         entries.put(key, new Entry(name, label));
         setDirty();
-        return Component.translatable("message.astra_dock.pad_named", name);
+        return Messages.text("message.astra_dock.pad_named", name);
     }
 
     public void forget(ServerLevel level, BlockPos controller) {

@@ -4,15 +4,16 @@ Automation addon for Ad Astra on NeoForge 1.21.1. Create is not a dependency. Fu
 
 ## Phase 5
 
-Name the pads, then give a rocket a schedule. A redstone launch reads the next stop and, once the rocket leaves the atmosphere, places that same rocket on the destination pad. Cargo and fuel stay in it. It does not become a lander, and it does not play the landing animation.
+Name the pads, then give a rocket a schedule. A redstone launch reads the next stop and, before the rocket reaches the top of the atmosphere, places that same rocket on the destination pad. Cargo and fuel stay in it. It does not become a lander, and it does not play the landing animation.
 
 - Empty hand, right-click a pad: name it. Names are unique, even across planets.
 - Sneak, empty hand, right-click a pad: schedule. Add names in order, such as `Moon 2` then `Earth 1`.
 - The list is saved on that pad and copied onto the parked rocket. The rocket keeps the list, so the next dock launch continues it.
-- Chat uses the pad name. `Earth 1 is heading to Moon 2`. A pad with no name is shown as its coordinates.
+- Chat uses the pad name. `Earth 1 is heading to Moon 2`. A pad with no name is shown as its coordinates. Failures are red, a completed trip is green, and the climb is aqua.
 - The countdown also says which dimension and block that name resolved to, so a wrong pad is obvious.
 - While it climbs, chat reports the height every few seconds.
-- The rocket's chunk, and the destination chunk, stay loaded for the trip. The route is stored in the save, so leaving the area does not cancel it.
+- The rocket is moved when it is still about 40 blocks short of the atmosphere. Ad Astra deletes an empty rocket in the same tick it crosses that line, so waiting until the line is too late.
+- The rocket's chunk, and the destination chunk, are kept ticking for the trip. The route is stored in the save, so leaving the area does not cancel it.
 - No schedule still explodes at atmosphere height. That is unchanged.
 - If a player is riding, Ad Astra's planet screen is used instead.
 - A tier 1 rocket can reach the Moon. Mars needs tier 2, Venus and Mercury need tier 3, Glacio needs tier 4. The launch is refused before fuel is spent.
@@ -37,7 +38,7 @@ Pack: NeoForge 1.21.1, Ad Astra 1.16.26, Create 6.0.10, plus the dependencies th
 5. Put a lever on the dock, or run redstone dust into the dock. A lever on another block in the platform does not count, even diagonally.
 6. Empty your hand and right-click the pad. Name it `Earth 1`. Name a second pad `Moon 2`. The same name is refused.
 7. Sneak and right-click `Earth 1` with an empty hand. Add `Moon 2`, then `Earth 1`, and save.
-8. Pulse the lever. Chat should say `Earth 1 is heading to Moon 2` and name the dimension and coordinates that `Moon 2` resolved to. Let it lift off. Height lines follow. When it clears the atmosphere it should appear on `Moon 2` with the cargo still inside, instead of exploding. Put a dock there and pulse that one. The next stop is `Earth 1`.
+8. Pulse the lever. Chat should say `Earth 1 is heading to Moon 2` and name the dimension and coordinates that `Moon 2` resolved to. Let it lift off. Height lines follow. Short of the atmosphere it should appear on `Moon 2` with the cargo still inside, instead of vanishing. Put a dock there and pulse that one. The next stop is `Earth 1`.
 
 Break the dock with a pickaxe. It drops itself.
 
@@ -54,6 +55,6 @@ Java 21.
 ./gradlew build
 ```
 
-The mod jar is `build/libs/astra_dock-0.5.1.jar`.
+The mod jar is `build/libs/astra_dock-0.5.2.jar`.
 
 A push to `main` builds the jar in GitHub Actions.

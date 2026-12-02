@@ -2,7 +2,12 @@ package dev.jacksonitb.astradock.schedule;
 
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import earth.terrarium.adastra.common.config.AdAstraConfig;
@@ -10,6 +15,7 @@ import earth.terrarium.adastra.common.entities.vehicles.Rocket;
 import earth.terrarium.common_storage_lib.resources.fluid.FluidResource;
 import earth.terrarium.common_storage_lib.storage.base.CommonStorage;
 import dev.jacksonitb.astradock.AstraDock;
+import dev.jacksonitb.astradock.Messages;
 import dev.jacksonitb.astradock.inventory.RocketFinder;
 import dev.jacksonitb.astradock.pad.PadNames;
 import net.minecraft.core.BlockPos;
@@ -27,15 +33,21 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.neoforge.event.server.ServerStoppingEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 /**
- * Catches an unmanned rocket before Ad Astra can explode it and sets it down on the next pad.
- * Entity tick events do not fire for a rocket, so this runs at the start of the server tick.
+ * Catches an unmanned rocket below atmosphere height and sets it down on the next pad.
+ * Ad Astra deletes the rocket in the same tick its move crosses that height, so waiting
+ * until the line is already too late. Entity tick events do not fire for a rocket.
  * A rider still gets Ad Astra's planet screen. No schedule still explodes.
  */
 public final class Arrival {
     private static final int GIVE_UP_TICKS = 200;
+    private static final int TICKET_RADIUS = 2;
+    private static final int RELEASE_DELAY = 200;
+    private static final Map<UUID, Set<Held>> HELD = new HashMap<>();
+    private static final List<Later> LATER = new ArrayList<>();
 
     private Arrival() {
     }
@@ -43,11 +55,12 @@ public final class Arrival {
     @SubscribeEvent
     public static void onServerTick(ServerTickEvent.Pre event) {
         MinecraftServer server = event.getServer();
+        int now = server.getTickCount();
+        releaseDue(server, now);
         Flights flights = Flights.get(server);
         if (flights.isEmpty()) {
             return;
         }
-        int now = server.getTickCount();
         for (UUID id : flights.ids()) {
             Flights.Flight flight = flights.get(id);
             if (flight == null) {
@@ -62,38 +75,46 @@ public final class Arrival {
         }
     }
 
+    @SubscribeEvent
+    public static void onStop(ServerStoppingEvent event) {
+        HELD.clear();
+        LATER.clear();
+    }
+
     private static void step(MinecraftServer server, Flights flights, Flights.Flight flight, int now) {
         ServerLevel level = level(server, flight.dimension());
-        boolean ticket = flight.claimTicket(now);
         if (level != null) {
-            keepLoaded(level, flight.x(), flight.z(), ticket);
+            keepLoaded(flight.id(), level, flight.x(), flight.z());
         }
         Entity entity = level == null ? null : level.getEntity(flight.id());
         if (!(entity instanceof Rocket rocket) || rocket.isRemoved()) {
             if (flight.bumpMissing() >= GIVE_UP_TICKS) {
-                tell(server, Component.translatable("message.astra_dock.flight_lost", flight.origin(), flight.destination()));
-                flights.forget(flight.id());
+                tell(server, "message.astra_dock.flight_lost", flight.origin(), flight.destination());
+                forget(server, flights, flight);
             }
             return;
         }
         flight.seen();
         boolean report = flight.claimClimb(now);
         remember(flights, flight, rocket, report);
+        keepLoaded(flight.id(), (ServerLevel) rocket.level(), rocket.getBlockX(), rocket.getBlockZ());
 
         if (!rocket.hasLaunched()) {
             return;
         }
         if (rocket.getControllingPassenger() instanceof ServerPlayer) {
-            if (rocket.getY() >= AdAstraConfig.atmosphereLeave && flight.claimRider()) {
-                tell(server, Component.translatable("message.astra_dock.rider", flight.origin()));
-                flights.forget(flight.id());
+            if (rocket.getY() >= AdAstraConfig.atmosphereLeave - 2.0 && flight.claimRider()) {
+                tell(server, "message.astra_dock.rider", flight.origin());
+                forget(server, flights, flight);
             }
             return;
         }
-        keepDestinationLoaded(server, flight, ticket);
-        if (rocket.getY() < AdAstraConfig.atmosphereLeave) {
+        keepDestinationLoaded(server, flight);
+        // The move that crosses atmosphere, and the deletion, happen inside one entity tick.
+        // This runs before that tick, so the rocket has to be taken while it is still short of the line.
+        if (rocket.getY() < AdAstraConfig.atmosphereLeave - 40.0) {
             if (report) {
-                tell(server, Component.translatable("message.astra_dock.climbing", flight.origin(), (int) Math.floor(rocket.getY()), flight.destination()));
+                tell(server, "message.astra_dock.climbing", flight.origin(), (int) Math.floor(rocket.getY()), flight.destination());
             }
             return;
         }
@@ -106,37 +127,39 @@ public final class Arrival {
     private static boolean deliver(MinecraftServer server, Flights flights, Flights.Flight flight, ServerLevel from, Rocket rocket) {
         PadNames.Located located = PadNames.get(server).find(flight.destination());
         if (located == null) {
-            tell(server, Component.translatable("message.astra_dock.arrival_lost", flight.origin(), flight.destination()));
-            flights.forget(flight.id());
+            tell(server, "message.astra_dock.arrival_lost", flight.origin(), flight.destination());
+            forget(server, flights, flight);
             return true;
         }
         ServerLevel destination = server.getLevel(located.dimension());
         if (destination == null) {
             if (flight.claimHold()) {
-                tell(server, Component.translatable("message.astra_dock.arrival_unloaded", flight.origin(), located.name()));
+                tell(server, "message.astra_dock.arrival_unloaded", flight.origin(), located.name());
             }
             return false;
         }
-        keepLoaded(destination, located.pos().getX(), located.pos().getZ(), true);
+        keepLoaded(flight.id(), destination, located.pos().getX(), located.pos().getZ());
         if (!PadNames.stillPad(destination, located.pos())) {
-            tell(server, Component.translatable("message.astra_dock.arrival_lost", flight.origin(), located.name()));
-            flights.forget(flight.id());
+            tell(server, "message.astra_dock.arrival_lost", flight.origin(), located.name());
+            forget(server, flights, flight);
             return true;
         }
         if (RocketFinder.findParkedAt(destination, located.pos(), rocket.getUUID()) != null) {
             if (flight.claimHold()) {
-                tell(server, Component.translatable("message.astra_dock.arrival_hold", flight.origin(), located.name()));
+                tell(server, "message.astra_dock.arrival_hold", flight.origin(), located.name());
             }
             return false;
         }
-        tell(server, Component.translatable("message.astra_dock.placing", flight.origin(), located.name(),
-                destination.dimension().location().toString(), located.pos().getX(), located.pos().getY(), located.pos().getZ()));
+        if (flight.claimPlace()) {
+            tell(server, "message.astra_dock.placing", flight.origin(), located.name(),
+                    destination.dimension().location().toString(), located.pos().getX(), located.pos().getY(), located.pos().getZ());
+        }
         Snapshot snapshot = Snapshot.take(rocket);
         Vec3 at = new Vec3(located.pos().getX() + 0.5, located.pos().getY() + 0.125, located.pos().getZ() + 0.5);
         Rocket arrived = move(from, destination, rocket, at);
         if (arrived == null) {
             if (flight.claimError()) {
-                tell(server, Component.translatable("message.astra_dock.arrival_error", flight.origin(), located.name()));
+                tell(server, "message.astra_dock.arrival_error", flight.origin(), located.name());
             }
             return false;
         }
@@ -145,9 +168,9 @@ public final class Arrival {
         RocketRoute parked = RocketRoute.resume(flight.stops(), flight.nextCursor());
         parked.write(arrived);
         RocketRoute.Choice upcoming = parked.choose(located.name());
-        Object next = upcoming == null ? Component.translatable("message.astra_dock.no_further_stop") : upcoming.name();
-        flights.forget(flight.id());
-        tell(server, Component.translatable("message.astra_dock.arrived", flight.origin(), located.name(), next));
+        Object next = upcoming == null ? Component.translatable("message.astra_dock.no_further_stop").getString() : upcoming.name();
+        forgetAfterLanding(server, flights, flight, destination, located.pos());
+        tell(server, "message.astra_dock.arrived", flight.origin(), located.name(), next);
         return true;
     }
 
@@ -159,11 +182,11 @@ public final class Arrival {
             remember(flights, flight, rocket, true);
         }
         if (flight.claimError()) {
-            tell(server, Component.translatable("message.astra_dock.arrival_error", flight.origin(), flight.destination()));
+            tell(server, "message.astra_dock.arrival_error", flight.origin(), flight.destination());
         }
     }
 
-    private static void keepDestinationLoaded(MinecraftServer server, Flights.Flight flight, boolean ticket) {
+    private static void keepDestinationLoaded(MinecraftServer server, Flights.Flight flight) {
         PadNames.Located located = PadNames.get(server).find(flight.destination());
         if (located == null) {
             return;
@@ -172,17 +195,74 @@ public final class Arrival {
         if (destination == null) {
             return;
         }
-        keepLoaded(destination, located.pos().getX(), located.pos().getZ(), ticket);
+        keepLoaded(flight.id(), destination, located.pos().getX(), located.pos().getZ());
     }
 
-    private static void keepLoaded(ServerLevel level, int x, int z, boolean ticket) {
-        int chunkX = x >> 4;
-        int chunkZ = z >> 4;
-        level.getChunk(chunkX, chunkZ);
-        if (ticket) {
-            BlockPos key = new BlockPos(chunkX << 4, 0, chunkZ << 4);
-            level.getChunkSource().addRegionTicket(TicketType.PORTAL, new ChunkPos(chunkX, chunkZ), 3, key);
+    private static void keepLoaded(UUID id, ServerLevel level, int x, int z) {
+        ChunkPos chunk = new ChunkPos(x >> 4, z >> 4);
+        level.getChunk(chunk.x, chunk.z);
+        level.getChunkSource().addRegionTicket(TicketType.FORCED, chunk, TICKET_RADIUS, chunk);
+        HELD.computeIfAbsent(id, ignored -> new HashSet<>()).add(new Held(level.dimension().location().toString(), chunk.x, chunk.z));
+    }
+
+    private static void forget(MinecraftServer server, Flights flights, Flights.Flight flight) {
+        releaseNow(server, flight.id());
+        flights.forget(flight.id());
+    }
+
+    private static void forgetAfterLanding(MinecraftServer server, Flights flights, Flights.Flight flight, ServerLevel destination, BlockPos pos) {
+        int chunkX = pos.getX() >> 4;
+        int chunkZ = pos.getZ() >> 4;
+        String dimension = destination.dimension().location().toString();
+        Set<Held> held = HELD.remove(flight.id());
+        if (held != null) {
+            boolean kept = false;
+            for (Held ticket : held) {
+                if (!kept && ticket.dimension.equals(dimension) && ticket.x == chunkX && ticket.z == chunkZ) {
+                    LATER.add(new Later(dimension, chunkX, chunkZ, server.getTickCount() + RELEASE_DELAY));
+                    kept = true;
+                    continue;
+                }
+                dropTicket(server, ticket);
+            }
         }
+        flights.forget(flight.id());
+    }
+
+    private static void releaseNow(MinecraftServer server, UUID id) {
+        Set<Held> held = HELD.remove(id);
+        if (held == null) {
+            return;
+        }
+        for (Held ticket : held) {
+            dropTicket(server, ticket);
+        }
+    }
+
+    private static void releaseDue(MinecraftServer server, int now) {
+        Iterator<Later> tickets = LATER.iterator();
+        while (tickets.hasNext()) {
+            Later later = tickets.next();
+            if (later.tick > now) {
+                continue;
+            }
+            dropTicket(server, new Held(later.dimension, later.x, later.z));
+            tickets.remove();
+        }
+    }
+
+    private static void dropTicket(MinecraftServer server, Held ticket) {
+        for (Set<Held> other : HELD.values()) {
+            if (other.contains(ticket)) {
+                return;
+            }
+        }
+        ServerLevel level = level(server, ticket.dimension);
+        if (level == null) {
+            return;
+        }
+        ChunkPos chunk = new ChunkPos(ticket.x, ticket.z);
+        level.getChunkSource().removeRegionTicket(TicketType.FORCED, chunk, TICKET_RADIUS, chunk);
     }
 
     private static void remember(Flights flights, Flights.Flight flight, Rocket rocket, boolean dirty) {
@@ -202,7 +282,7 @@ public final class Arrival {
     }
 
     private static void yank(Rocket rocket) {
-        double hold = Math.max(rocket.level().getMinBuildHeight() + 2.0, AdAstraConfig.atmosphereLeave - 8.0);
+        double hold = Math.max(rocket.level().getMinBuildHeight() + 2.0, AdAstraConfig.atmosphereLeave - 48.0);
         rocket.moveTo(rocket.getX(), hold, rocket.getZ(), rocket.getYRot(), 0.0F);
         rocket.setDeltaMovement(Vec3.ZERO);
         rocket.resetFallDistance();
@@ -255,11 +335,18 @@ public final class Arrival {
         }
     }
 
-    private static void tell(MinecraftServer server, Component message) {
+    private static void tell(MinecraftServer server, String key, Object... args) {
+        Component message = Messages.text(key, args);
         AstraDock.LOGGER.info("{}", message.getString());
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
             player.sendSystemMessage(message);
         }
+    }
+
+    private record Held(String dimension, int x, int z) {
+    }
+
+    private record Later(String dimension, int x, int z, int tick) {
     }
 
     private record Snapshot(List<ItemStack> items, FluidResource fluid, long amount) {

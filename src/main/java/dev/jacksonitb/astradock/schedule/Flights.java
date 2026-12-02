@@ -162,6 +162,7 @@ public final class Flights extends SavedData {
         private boolean holdTold;
         private boolean riderTold;
         private boolean errorTold;
+        private boolean placeTold;
         private int missing;
         private int lastClimb = -1;
         private int lastTicket = -1;
@@ -247,6 +248,14 @@ public final class Flights extends SavedData {
                 return false;
             }
             errorTold = true;
+            return true;
+        }
+
+        public boolean claimPlace() {
+            if (placeTold) {
+                return false;
+            }
+            placeTold = true;
             return true;
         }
 

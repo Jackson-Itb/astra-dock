@@ -200,7 +200,7 @@ public class RocketDockBlockEntity extends BlockEntity {
         Object[] args = new Object[extra.length + 1];
         args[0] = label(server);
         System.arraycopy(extra, 0, args, 1, extra.length);
-        say(server, Component.translatable(key, args));
+        say(server, Messages.text(key, args));
     }
 
     private String label(ServerLevel server) {

@@ -1,11 +1,11 @@
 package dev.jacksonitb.astradock.network;
 
 import dev.jacksonitb.astradock.AstraDock;
+import dev.jacksonitb.astradock.Messages;
 import dev.jacksonitb.astradock.inventory.RocketFinder;
 import dev.jacksonitb.astradock.pad.PadNames;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -40,7 +40,7 @@ public record SetPadNamePayload(BlockPos pos, String name) implements CustomPack
             }
             BlockPos controller = RocketFinder.controllerOf(level.getBlockState(clicked), clicked);
             if (controller == null || !PadNames.stillPad(level, controller)) {
-                player.sendSystemMessage(Component.translatable("message.astra_dock.pad_missing"));
+                player.sendSystemMessage(Messages.text("message.astra_dock.pad_missing"));
                 return;
             }
             player.sendSystemMessage(PadNames.get(level.getServer()).rename(level, controller, payload.name()));

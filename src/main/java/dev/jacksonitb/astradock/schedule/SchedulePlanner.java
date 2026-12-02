@@ -10,6 +10,7 @@ import earth.terrarium.adastra.api.planets.Planet;
 import earth.terrarium.adastra.api.planets.PlanetApi;
 import earth.terrarium.adastra.common.config.AdAstraConfig;
 import earth.terrarium.adastra.common.entities.vehicles.Rocket;
+import dev.jacksonitb.astradock.Messages;
 import dev.jacksonitb.astradock.inventory.RocketFinder;
 import dev.jacksonitb.astradock.pad.PadNames;
 import net.minecraft.core.BlockPos;
@@ -143,6 +144,6 @@ public final class SchedulePlanner {
         Object[] args = new Object[extra.length + 1];
         args[0] = PadLabels.of(level, dock, rocket);
         System.arraycopy(extra, 0, args, 1, extra.length);
-        return Component.translatable(key, args);
+        return Messages.text(key, args);
     }
 }

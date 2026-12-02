@@ -73,6 +73,7 @@ public class AstraDock {
         NeoForge.EVENT_BUS.addListener(PadEvents::onUse);
         NeoForge.EVENT_BUS.addListener(PadEvents::onBreak);
         NeoForge.EVENT_BUS.addListener(Arrival::onServerTick);
+        NeoForge.EVENT_BUS.addListener(Arrival::onStop);
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
