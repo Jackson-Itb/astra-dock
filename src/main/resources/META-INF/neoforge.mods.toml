@@ -5,12 +5,12 @@ issueTrackerURL = "https://github.com/Jackson-Itb/astra-dock/issues"
 
 [[mods]]
 modId = "astra_dock"
-version = "0.1.0"
+version = "0.2.0"
 displayName = "Astra Dock"
 authors = "Jackson-Itb"
 description = '''
-Phase 1 of rocket automation for Ad Astra.
-A dock block exposes the cargo of a parked rocket so Create funnels, chutes, and other item pipes can load and unload it.
+Phase 2 of rocket automation for Ad Astra.
+The Rocket Dock exposes a parked rocket's cargo to item pipes and its fuel tank to fluid pipes.
 '''
 
 [[dependencies.astra_dock]]

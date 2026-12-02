@@ -1,34 +1,41 @@
 # Astra Dock
 
-Phase 1 of an Ad Astra automation addon for NeoForge 1.21.1.
+Automation addon for Ad Astra on NeoForge 1.21.1. Create is not a dependency. Funnels and fluid pipes work because the dock uses the normal item and fluid capabilities.
 
-The Rocket Dock exposes the cargo inventory of a parked Ad Astra rocket. Create funnels, chutes, and any other block that uses NeoForge's item capability can insert and extract through the dock. This mod does not depend on Create, and it does not change how rockets launch or land.
+## Phase 2
 
-## What it does
+The same Rocket Dock now exposes the parked rocket's fuel tank.
 
-- Place a Rocket Dock within two blocks of a launch pad. Beside the pad is the intended spot.
-- Put a rocket on the pad and leave it there. The countdown can be running. Once the rocket has actually launched, the dock lets go of it.
-- Funnels pointed at the dock move the eight cargo slots. Those are the slots in the rocket GUI that are not the fuel bucket input and the empty-bucket output.
-- Fuel is untouched on purpose, so a funnel cannot pull the fuel bucket out.
-- Two docks next to the same pad share that rocket's cargo.
+- A mechanical pump or fluid pipe against any face of the dock fills that tank.
+- The rocket still decides which fluids count as fuel. Oil goes into a tier 1 rocket. The wrong fluid is refused.
+- Pulling from the dock drains the tank.
+- Funnels still move only the eight cargo slots. The bucket slots in the rocket GUI are unchanged.
+- A fueled rocket sitting on a powered launch pad will start Ad Astra's countdown by itself. Leave the pad unpowered while you load it.
 
-## What it does not do yet
+Phase 1, cargo only, is archived at [v0.1.0](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.1.0).
 
-- It does not pick a destination.
-- It does not stop an empty rocket from exploding at atmosphere height. Ad Astra does that when nobody is riding.
-- It does not land a rocket on a named pad.
+## Place it
+
+Put the dock within two blocks of a launch pad, beside it. Set a rocket on the center and leave it there. Once the rocket has actually launched, the dock lets go. The countdown can still be running.
+
+Two docks on the same pad share that rocket.
 
 ## Test
 
 Pack: NeoForge 1.21.1, Ad Astra 1.16.26, Create 6.0.10, plus the dependencies those two already need.
 
-1. Craft a Rocket Dock from six steel plates and a hopper. It is also in the Astra Dock creative tab.
-2. Place it next to a launch pad and set a rocket on the center block.
-3. Point an andesite funnel or chute at any face of the dock.
-4. Open the rocket. Items should show up in the cargo grid, not the fuel slots.
-5. A funnel pulling from the dock should take those items back out.
+1. Craft a Rocket Dock from six steel plates and a hopper, or take one from the Astra Dock tab.
+2. Place it next to an unpowered launch pad and set a rocket on the center.
+3. Point a funnel at the dock. Cargo goes into the rocket's item grid.
+4. Pump Ad Astra fuel into the dock. The rocket's fuel bar fills. No buckets are used.
 
 Break the dock with a pickaxe. It drops itself.
+
+## Not in this build
+
+- No destination picking.
+- An empty rocket with nobody riding still explodes at atmosphere height. That is Ad Astra.
+- No named landing pads.
 
 ## Build
 
@@ -38,6 +45,6 @@ Java 21.
 ./gradlew build
 ```
 
-The mod jar is `build/libs/astra_dock-0.1.0.jar`. Do not use the `-sources` or `-dev` jars if Gradle also emits those.
+The mod jar is `build/libs/astra_dock-0.2.0.jar`.
 
-A push to `main` also builds the jar in GitHub Actions.
+A push to `main` builds the jar in GitHub Actions.

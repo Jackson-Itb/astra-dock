@@ -5,6 +5,7 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import dev.jacksonitb.astradock.inventory.RocketCargoHandler;
+import dev.jacksonitb.astradock.inventory.RocketFuelHandler;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
@@ -60,6 +61,12 @@ public class AstraDock {
                 return null;
             }
             return new RocketCargoHandler(level, pos);
+        }, ROCKET_DOCK.get());
+        event.registerBlock(Capabilities.FluidHandler.BLOCK, (level, pos, state, blockEntity, side) -> {
+            if (level == null || pos == null) {
+                return null;
+            }
+            return new RocketFuelHandler(level, pos, side);
         }, ROCKET_DOCK.get());
     }
 }

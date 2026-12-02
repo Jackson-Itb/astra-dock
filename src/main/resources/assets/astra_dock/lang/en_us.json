@@ -1,6 +1,6 @@
 {
   "block.astra_dock.rocket_dock": "Rocket Dock",
   "itemGroup.astra_dock": "Astra Dock",
-  "block.astra_dock.rocket_dock.tooltip": "Points funnels and pipes at a parked rocket's cargo",
-  "block.astra_dock.rocket_dock.tooltip.fuel": "Fuel buckets stay in the rocket. This dock does not touch them."
+  "block.astra_dock.rocket_dock.tooltip": "Funnels move cargo. Fluid pipes fill the tank.",
+  "block.astra_dock.rocket_dock.tooltip.fuel": "Buckets in the rocket's fuel slots stay untouched."
 }
