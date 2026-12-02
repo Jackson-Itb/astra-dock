@@ -1,0 +1,35 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "All Rights Reserved"
+issueTrackerURL = "https://github.com/Jackson-Itb/astra-dock/issues"
+
+[[mods]]
+modId = "astra_dock"
+version = "0.1.0"
+displayName = "Astra Dock"
+authors = "Jackson-Itb"
+description = '''
+Phase 1 of rocket automation for Ad Astra.
+A dock block exposes the cargo of a parked rocket so Create funnels, chutes, and other item pipes can load and unload it.
+'''
+
+[[dependencies.astra_dock]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.219,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.astra_dock]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.astra_dock]]
+modId = "ad_astra"
+type = "required"
+versionRange = "[1.16.26,1.17)"
+ordering = "AFTER"
+side = "BOTH"
