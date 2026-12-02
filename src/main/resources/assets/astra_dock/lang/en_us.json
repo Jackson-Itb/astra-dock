@@ -2,5 +2,13 @@
   "block.astra_dock.rocket_dock": "Rocket Dock",
   "itemGroup.astra_dock": "Astra Dock",
   "block.astra_dock.rocket_dock.tooltip": "Funnels move cargo. Fluid pipes fill the tank.",
-  "block.astra_dock.rocket_dock.tooltip.fuel": "Buckets in the rocket's fuel slots stay untouched."
+  "block.astra_dock.rocket_dock.tooltip.fuel": "Buckets in the rocket's fuel slots stay untouched.",
+  "block.astra_dock.rocket_dock.tooltip.redstone": "A redstone pulse starts the countdown. Pulse again to cancel.",
+  "message.astra_dock.no_rocket": "Rocket Dock at %s %s %s saw redstone, but no parked rocket is on the pad.",
+  "message.astra_dock.already_launching": "Rocket Dock at %s %s %s ignored the pulse. That rocket is already launching.",
+  "message.astra_dock.not_enough_fuel": "Rocket Dock at %s %s %s refused to launch. Not enough fuel. No destination is set, so it would not have gone to another planet anyway.",
+  "message.astra_dock.countdown": "Rocket Dock at %s %s %s started the countdown. No destination is set. This will not travel to another planet or dimension. Pulse redstone again before liftoff to cancel. An empty rocket still explodes when it leaves the atmosphere. That explosion means the launch worked.",
+  "message.astra_dock.cancelled": "Rocket Dock at %s %s %s cancelled the countdown and put the fuel back. No destination was set.",
+  "message.astra_dock.liftoff": "Rocket Dock at %s %s %s: liftoff. No destination is set, so Ad Astra will not open a trip to another planet. If nobody is riding, the rocket explodes at atmosphere height. That is Ad Astra, and it means this launch ran.",
+  "message.astra_dock.rocket_lost": "Rocket Dock at %s %s %s lost the rocket during countdown."
 }
