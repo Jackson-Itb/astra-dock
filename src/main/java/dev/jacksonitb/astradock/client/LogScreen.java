@@ -8,6 +8,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 
 public class LogScreen extends Screen {
@@ -27,7 +28,7 @@ public class LogScreen extends Screen {
                 continue;
             }
             ChatFormatting formatting = ChatFormatting.getByName(color);
-            Component line = Component.literal(text);
+            MutableComponent line = Component.literal(text);
             lines.add(formatting == null ? line : line.withStyle(formatting));
         }
         if (lines.isEmpty()) {
