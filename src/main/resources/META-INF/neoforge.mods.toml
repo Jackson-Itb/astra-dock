@@ -5,7 +5,7 @@ issueTrackerURL = "https://github.com/Jackson-Itb/astra-dock/issues"
 
 [[mods]]
 modId = "astra_dock"
-version = "0.5.0"
+version = "0.5.1"
 displayName = "Astra Dock"
 authors = "Jackson-Itb"
 description = '''

@@ -52,12 +52,20 @@ public final class RocketRoute {
         empty().write(rocket);
     }
 
+    public static RocketRoute resume(List<String> stops, int cursor) {
+        return new RocketRoute(new ArrayList<>(stops), cursor, "", 0, false);
+    }
+
     public List<String> stops() {
         return stops;
     }
 
     public String pending() {
         return pending;
+    }
+
+    public int followingCursor() {
+        return nextCursor;
     }
 
     public boolean holding() {

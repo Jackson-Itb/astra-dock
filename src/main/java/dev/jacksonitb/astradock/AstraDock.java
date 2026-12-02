@@ -72,7 +72,7 @@ public class AstraDock {
         modBus.addListener(AstraDock::registerPayloads);
         NeoForge.EVENT_BUS.addListener(PadEvents::onUse);
         NeoForge.EVENT_BUS.addListener(PadEvents::onBreak);
-        NeoForge.EVENT_BUS.addListener(Arrival::onRocketTick);
+        NeoForge.EVENT_BUS.addListener(Arrival::onServerTick);
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {

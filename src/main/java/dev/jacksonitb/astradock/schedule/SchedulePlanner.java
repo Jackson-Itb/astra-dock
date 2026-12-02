@@ -14,23 +14,25 @@ import dev.jacksonitb.astradock.inventory.RocketFinder;
 import dev.jacksonitb.astradock.pad.PadNames;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 
 public final class SchedulePlanner {
     private SchedulePlanner() {
     }
 
-    public record Plan(@Nullable String destination, @Nullable Component refusal) {
+    public record Plan(@Nullable String destination, @Nullable String dimension, int x, int y, int z, List<String> stops, int nextCursor, @Nullable Component refusal) {
         public static Plan legacy() {
-            return new Plan(null, null);
+            return new Plan(null, null, 0, 0, 0, List.of(), 0, null);
         }
 
-        public static Plan go(String destination) {
-            return new Plan(destination, null);
+        public static Plan go(String destination, String dimension, BlockPos pos, List<String> stops, int nextCursor) {
+            return new Plan(destination, dimension, pos.getX(), pos.getY(), pos.getZ(), List.copyOf(stops), nextCursor, null);
         }
 
         public static Plan refuse(Component refusal) {
-            return new Plan(null, refusal);
+            return new Plan(null, null, 0, 0, 0, List.of(), 0, refusal);
         }
     }
 
@@ -92,32 +94,36 @@ public final class SchedulePlanner {
         }
         RocketRoute.Choice choice = route.choose(hereName);
         if (choice == null) {
-            return Plan.refuse(refuse(dock, "message.astra_dock.no_next_stop"));
+            return Plan.refuse(refuse(level, dock, rocket, "message.astra_dock.no_next_stop"));
         }
         PadNames.Located located = PadNames.get(level.getServer()).find(choice.name());
         if (located == null) {
-            return Plan.refuse(refuse(dock, "message.astra_dock.dest_missing", choice.name()));
+            return Plan.refuse(refuse(level, dock, rocket, "message.astra_dock.dest_missing", choice.name()));
         }
         ServerLevel destination = level.getServer().getLevel(located.dimension());
         if (destination == null) {
-            return Plan.refuse(refuse(dock, "message.astra_dock.dest_unloaded", choice.name()));
+            return Plan.refuse(refuse(level, dock, rocket, "message.astra_dock.dest_unloaded", choice.name()));
         }
         if (!PadNames.stillPad(destination, located.pos())) {
-            return Plan.refuse(refuse(dock, "message.astra_dock.dest_gone", choice.name()));
+            return Plan.refuse(refuse(level, dock, rocket, "message.astra_dock.dest_gone", choice.name()));
         }
         if (RocketFinder.findParkedAt(destination, located.pos(), rocket.getUUID()) != null) {
-            return Plan.refuse(refuse(dock, "message.astra_dock.dest_occupied", choice.name()));
+            return Plan.refuse(refuse(level, dock, rocket, "message.astra_dock.dest_occupied", choice.name()));
         }
         Planet planet = PlanetApi.API.getPlanet(located.dimension());
         if (planet != null && rocket.tier() < planet.tier()) {
-            return Plan.refuse(refuse(dock, "message.astra_dock.dest_tier", rocket.tier(), choice.name(), planet.tier()));
+            return Plan.refuse(refuse(level, dock, rocket, "message.astra_dock.dest_tier", rocket.tier(), choice.name(), planet.tier()));
         }
         if (isDisabled(located.dimension().location().toString())) {
-            return Plan.refuse(refuse(dock, "message.astra_dock.dest_disabled", choice.name()));
+            return Plan.refuse(refuse(level, dock, rocket, "message.astra_dock.dest_disabled", choice.name()));
         }
         route.assign(choice.name(), choice.nextCursor());
         route.write(rocket);
-        return Plan.go(choice.name());
+        return Plan.go(choice.name(), dimensionName(located.dimension()), located.pos(), route.stops(), route.followingCursor());
+    }
+
+    private static String dimensionName(ResourceKey<Level> dimension) {
+        return dimension.location().toString();
     }
 
     private static boolean isDisabled(String dimension) {
@@ -133,12 +139,10 @@ public final class SchedulePlanner {
         return false;
     }
 
-    private static Component refuse(BlockPos dock, String key, Object... extra) {
-        Object[] args = new Object[extra.length + 3];
-        args[0] = dock.getX();
-        args[1] = dock.getY();
-        args[2] = dock.getZ();
-        System.arraycopy(extra, 0, args, 3, extra.length);
+    private static Component refuse(ServerLevel level, BlockPos dock, Rocket rocket, String key, Object... extra) {
+        Object[] args = new Object[extra.length + 1];
+        args[0] = PadLabels.of(level, dock, rocket);
+        System.arraycopy(extra, 0, args, 1, extra.length);
         return Component.translatable(key, args);
     }
 }

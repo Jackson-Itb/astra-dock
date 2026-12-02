@@ -4,6 +4,8 @@ import earth.terrarium.adastra.common.entities.vehicles.Rocket;
 import earth.terrarium.common_storage_lib.resources.fluid.FluidResource;
 import earth.terrarium.common_storage_lib.storage.base.CommonStorage;
 import dev.jacksonitb.astradock.inventory.RocketFinder;
+import dev.jacksonitb.astradock.schedule.Flights;
+import dev.jacksonitb.astradock.schedule.PadLabels;
 import dev.jacksonitb.astradock.schedule.RocketRoute;
 import dev.jacksonitb.astradock.schedule.SchedulePlanner;
 import net.minecraft.core.BlockPos;
@@ -106,9 +108,11 @@ public class RocketDockBlockEntity extends BlockEntity {
         refundFluid = type == null || type == Fluids.EMPTY ? null : BuiltInRegistries.FLUID.getKey(type).toString();
         setChanged();
         if (plan.destination() == null) {
+            Flights.get(server.getServer()).forget(rocket.getUUID());
             say(server, "message.astra_dock.countdown");
         } else {
-            say(server, "message.astra_dock.countdown_to", plan.destination());
+            Flights.get(server.getServer()).track(rocket, PadLabels.of(server, worldPosition, rocket), plan);
+            say(server, "message.astra_dock.countdown_to", plan.destination(), plan.dimension(), plan.x(), plan.y(), plan.z());
         }
     }
 
@@ -118,6 +122,7 @@ public class RocketDockBlockEntity extends BlockEntity {
         RocketRoute route = RocketRoute.read(rocket);
         route.clearPending();
         route.write(rocket);
+        Flights.get(server.getServer()).forget(rocket.getUUID());
         refund(rocket);
         clearControl();
         say(server, "message.astra_dock.cancelled");
@@ -186,18 +191,24 @@ public class RocketDockBlockEntity extends BlockEntity {
 
     private void say(ServerLevel server, Component message) {
         AstraDock.LOGGER.info("{}", message.getString());
-        for (ServerPlayer player : server.players()) {
+        for (ServerPlayer player : server.getServer().getPlayerList().getPlayers()) {
             player.sendSystemMessage(message);
         }
     }
 
     private void say(ServerLevel server, String key, Object... extra) {
-        Object[] args = new Object[extra.length + 3];
-        args[0] = worldPosition.getX();
-        args[1] = worldPosition.getY();
-        args[2] = worldPosition.getZ();
-        System.arraycopy(extra, 0, args, 3, extra.length);
+        Object[] args = new Object[extra.length + 1];
+        args[0] = label(server);
+        System.arraycopy(extra, 0, args, 1, extra.length);
         say(server, Component.translatable(key, args));
+    }
+
+    private String label(ServerLevel server) {
+        Rocket rocket = findControlled(server);
+        if (rocket == null) {
+            rocket = RocketFinder.findParkedRocket(server, worldPosition);
+        }
+        return PadLabels.of(server, worldPosition, rocket);
     }
 
     @Override

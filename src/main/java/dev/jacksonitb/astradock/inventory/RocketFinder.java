@@ -48,6 +48,10 @@ public final class RocketFinder {
         return best;
     }
 
+    public static BlockPos findPadNear(Level level, BlockPos dockPos) {
+        return findPadCenter(level, dockPos);
+    }
+
     public static BlockPos padUnder(Level level, Rocket rocket) {
         BlockPos feet = rocket.blockPosition();
         BlockPos controller = controllerOf(level.getBlockState(feet), feet);
