@@ -65,6 +65,16 @@ public final class Flights extends SavedData {
         setDirty();
     }
 
+    public void rememberFuel(UUID id, String fluidId, long amount) {
+        Flight flight = flights.get(id);
+        if (flight == null) {
+            return;
+        }
+        flight.fuelId = fluidId == null ? "" : fluidId;
+        flight.fuelAmount = Math.max(0L, amount);
+        setDirty();
+    }
+
     public void forget(UUID id) {
         if (flights.remove(id) != null) {
             setDirty();
@@ -103,6 +113,8 @@ public final class Flights extends SavedData {
             flight.destY = row.getInt("DestY");
             flight.destZ = row.getInt("DestZ");
             flight.nextCursor = row.getInt("Next");
+            flight.fuelId = row.getString("Fuel");
+            flight.fuelAmount = row.getLong("FuelLeft");
             ListTag stops = row.getList("Stops", Tag.TAG_STRING);
             for (int n = 0; n < stops.size(); n++) {
                 String stop = stops.getString(n);
@@ -134,6 +146,8 @@ public final class Flights extends SavedData {
             row.putInt("DestY", flight.destY);
             row.putInt("DestZ", flight.destZ);
             row.putInt("Next", flight.nextCursor);
+            row.putString("Fuel", flight.fuelId);
+            row.putLong("FuelLeft", flight.fuelAmount);
             ListTag stops = new ListTag();
             for (String stop : flight.stops) {
                 stops.add(StringTag.valueOf(stop));
@@ -159,6 +173,8 @@ public final class Flights extends SavedData {
         private int destZ;
         private final List<String> stops = new ArrayList<>();
         private int nextCursor;
+        private String fuelId = "";
+        private long fuelAmount;
         private boolean holdTold;
         private boolean riderTold;
         private boolean errorTold;
@@ -217,6 +233,14 @@ public final class Flights extends SavedData {
 
         public int nextCursor() {
             return nextCursor;
+        }
+
+        public String fuelId() {
+            return fuelId;
+        }
+
+        public long fuelAmount() {
+            return fuelAmount;
         }
 
         public void seen() {

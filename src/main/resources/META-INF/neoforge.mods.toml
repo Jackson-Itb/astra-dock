@@ -5,12 +5,12 @@ issueTrackerURL = "https://github.com/Jackson-Itb/astra-dock/issues"
 
 [[mods]]
 modId = "astra_dock"
-version = "0.5.2"
+version = "0.5.3"
 displayName = "Astra Dock"
 authors = "Jackson-Itb"
 description = '''
 Phase 5 of rocket automation for Ad Astra.
-A schedule sends an unmanned rocket to the next named pad. The rocket is placed there. It does not become a lander.
+A schedule places the rocket on the next pad. Launch fuel stays spent. The flight log is on the dock.
 '''
 
 [[dependencies.astra_dock]]

@@ -4,6 +4,7 @@ import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
 
+import dev.jacksonitb.astradock.network.OpenLogPayload;
 import dev.jacksonitb.astradock.network.OpenPadScreenPayload;
 import dev.jacksonitb.astradock.network.OpenSchedulePayload;
 import dev.jacksonitb.astradock.network.SetPadNamePayload;
@@ -92,10 +93,11 @@ public class AstraDock {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("2");
+        PayloadRegistrar registrar = event.registrar("3");
         registrar.playToClient(OpenPadScreenPayload.TYPE, OpenPadScreenPayload.STREAM_CODEC, OpenPadScreenPayload::handle);
         registrar.playToServer(SetPadNamePayload.TYPE, SetPadNamePayload.STREAM_CODEC, SetPadNamePayload::handle);
         registrar.playToClient(OpenSchedulePayload.TYPE, OpenSchedulePayload.STREAM_CODEC, OpenSchedulePayload::handle);
         registrar.playToServer(SetSchedulePayload.TYPE, SetSchedulePayload.STREAM_CODEC, SetSchedulePayload::handle);
+        registrar.playToClient(OpenLogPayload.TYPE, OpenLogPayload.STREAM_CODEC, OpenLogPayload::handle);
     }
 }

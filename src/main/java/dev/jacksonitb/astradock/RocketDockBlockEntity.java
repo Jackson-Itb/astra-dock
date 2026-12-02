@@ -3,7 +3,9 @@ package dev.jacksonitb.astradock;
 import earth.terrarium.adastra.common.entities.vehicles.Rocket;
 import earth.terrarium.common_storage_lib.resources.fluid.FluidResource;
 import earth.terrarium.common_storage_lib.storage.base.CommonStorage;
+import earth.terrarium.common_storage_lib.storage.base.UpdateManager;
 import dev.jacksonitb.astradock.inventory.RocketFinder;
+import dev.jacksonitb.astradock.schedule.FlightLog;
 import dev.jacksonitb.astradock.schedule.Flights;
 import dev.jacksonitb.astradock.schedule.PadLabels;
 import dev.jacksonitb.astradock.schedule.RocketRoute;
@@ -15,7 +17,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -68,7 +69,8 @@ public class RocketDockBlockEntity extends BlockEntity {
                 return;
             }
             if (rocket != null && rocket.hasLaunched()) {
-                announceLiftoff(server);
+                clearControl();
+                return;
             }
             clearControl();
         }
@@ -100,6 +102,7 @@ public class RocketDockBlockEntity extends BlockEntity {
         long before = tank == null ? 0L : tank.getAmount(0);
         rocket.initiateLaunchSequence();
         long after = tank == null ? before : tank.getAmount(0);
+        commitTank(tank);
 
         controlling = true;
         rocketId = rocket.getUUID();
@@ -111,8 +114,10 @@ public class RocketDockBlockEntity extends BlockEntity {
             Flights.get(server.getServer()).forget(rocket.getUUID());
             say(server, "message.astra_dock.countdown");
         } else {
-            Flights.get(server.getServer()).track(rocket, PadLabels.of(server, worldPosition, rocket), plan);
-            say(server, "message.astra_dock.countdown_to", plan.destination(), plan.dimension(), plan.x(), plan.y(), plan.z());
+            Flights flights = Flights.get(server.getServer());
+            flights.track(rocket, PadLabels.of(server, worldPosition, rocket), plan);
+            flights.rememberFuel(rocket.getUUID(), refundFluid, after);
+            say(server, "message.astra_dock.liftoff_to", plan.destination());
         }
     }
 
@@ -145,6 +150,13 @@ public class RocketDockBlockEntity extends BlockEntity {
             return;
         }
         tank.insert(FluidResource.of(fluid), refundAmount, false);
+        commitTank(tank);
+    }
+
+    private static void commitTank(CommonStorage<FluidResource> tank) {
+        if (tank != null) {
+            UpdateManager.batch(tank);
+        }
     }
 
     private void watchCountdown(ServerLevel server) {
@@ -158,18 +170,7 @@ public class RocketDockBlockEntity extends BlockEntity {
             return;
         }
         if (rocket.hasLaunched()) {
-            announceLiftoff(server);
             clearControl();
-        }
-    }
-
-    private void announceLiftoff(ServerLevel server) {
-        Rocket rocket = findControlled(server);
-        String destination = rocket == null ? "" : RocketRoute.read(rocket).pending();
-        if (destination.isEmpty()) {
-            say(server, "message.astra_dock.liftoff");
-        } else {
-            say(server, "message.astra_dock.liftoff_to", destination);
         }
     }
 
@@ -190,10 +191,7 @@ public class RocketDockBlockEntity extends BlockEntity {
     }
 
     private void say(ServerLevel server, Component message) {
-        AstraDock.LOGGER.info("{}", message.getString());
-        for (ServerPlayer player : server.getServer().getPlayerList().getPlayers()) {
-            player.sendSystemMessage(message);
-        }
+        FlightLog.post(server, worldPosition, label(server), "", message, true);
     }
 
     private void say(ServerLevel server, String key, Object... extra) {

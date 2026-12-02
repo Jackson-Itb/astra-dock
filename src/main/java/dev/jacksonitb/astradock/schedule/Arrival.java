@@ -14,11 +14,13 @@ import earth.terrarium.adastra.common.config.AdAstraConfig;
 import earth.terrarium.adastra.common.entities.vehicles.Rocket;
 import earth.terrarium.common_storage_lib.resources.fluid.FluidResource;
 import earth.terrarium.common_storage_lib.storage.base.CommonStorage;
+import earth.terrarium.common_storage_lib.storage.base.UpdateManager;
 import dev.jacksonitb.astradock.AstraDock;
 import dev.jacksonitb.astradock.Messages;
 import dev.jacksonitb.astradock.inventory.RocketFinder;
 import dev.jacksonitb.astradock.pad.PadNames;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -31,6 +33,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.server.ServerStoppingEvent;
@@ -89,7 +93,8 @@ public final class Arrival {
         Entity entity = level == null ? null : level.getEntity(flight.id());
         if (!(entity instanceof Rocket rocket) || rocket.isRemoved()) {
             if (flight.bumpMissing() >= GIVE_UP_TICKS) {
-                tell(server, "message.astra_dock.flight_lost", flight.origin(), flight.destination());
+                note(server, level, flight.x(), flight.y(), flight.z(), flight.origin(), flight.destination(), false,
+                        "message.astra_dock.flight_lost", flight.origin(), flight.destination());
                 forget(server, flights, flight);
             }
             return;
@@ -104,7 +109,8 @@ public final class Arrival {
         }
         if (rocket.getControllingPassenger() instanceof ServerPlayer) {
             if (rocket.getY() >= AdAstraConfig.atmosphereLeave - 2.0 && flight.claimRider()) {
-                tell(server, "message.astra_dock.rider", flight.origin());
+                note(server, (ServerLevel) rocket.level(), rocket.getBlockX(), rocket.getBlockY(), rocket.getBlockZ(),
+                        flight.origin(), flight.destination(), true, "message.astra_dock.rider", flight.origin());
                 forget(server, flights, flight);
             }
             return;
@@ -113,9 +119,6 @@ public final class Arrival {
         // The move that crosses atmosphere, and the deletion, happen inside one entity tick.
         // This runs before that tick, so the rocket has to be taken while it is still short of the line.
         if (rocket.getY() < AdAstraConfig.atmosphereLeave - 40.0) {
-            if (report) {
-                tell(server, "message.astra_dock.climbing", flight.origin(), (int) Math.floor(rocket.getY()), flight.destination());
-            }
             return;
         }
         if (!deliver(server, flights, flight, level, rocket)) {
@@ -127,50 +130,57 @@ public final class Arrival {
     private static boolean deliver(MinecraftServer server, Flights flights, Flights.Flight flight, ServerLevel from, Rocket rocket) {
         PadNames.Located located = PadNames.get(server).find(flight.destination());
         if (located == null) {
-            tell(server, "message.astra_dock.arrival_lost", flight.origin(), flight.destination());
+            note(server, from, rocket.getBlockX(), rocket.getBlockY(), rocket.getBlockZ(), flight.origin(), flight.destination(), true,
+                    "message.astra_dock.arrival_lost", flight.origin(), flight.destination());
             forget(server, flights, flight);
             return true;
         }
         ServerLevel destination = server.getLevel(located.dimension());
         if (destination == null) {
             if (flight.claimHold()) {
-                tell(server, "message.astra_dock.arrival_unloaded", flight.origin(), located.name());
+                note(server, from, rocket.getBlockX(), rocket.getBlockY(), rocket.getBlockZ(), flight.origin(), located.name(), true,
+                        "message.astra_dock.arrival_unloaded", flight.origin(), located.name());
             }
             return false;
         }
         keepLoaded(flight.id(), destination, located.pos().getX(), located.pos().getZ());
         if (!PadNames.stillPad(destination, located.pos())) {
-            tell(server, "message.astra_dock.arrival_lost", flight.origin(), located.name());
+            note(server, from, rocket.getBlockX(), rocket.getBlockY(), rocket.getBlockZ(), flight.origin(), located.name(), true,
+                    "message.astra_dock.arrival_lost", flight.origin(), located.name());
             forget(server, flights, flight);
             return true;
         }
         if (RocketFinder.findParkedAt(destination, located.pos(), rocket.getUUID()) != null) {
             if (flight.claimHold()) {
-                tell(server, "message.astra_dock.arrival_hold", flight.origin(), located.name());
+                note(server, from, rocket.getBlockX(), rocket.getBlockY(), rocket.getBlockZ(), flight.origin(), located.name(), true,
+                        "message.astra_dock.arrival_hold", flight.origin(), located.name());
             }
             return false;
         }
         if (flight.claimPlace()) {
-            tell(server, "message.astra_dock.placing", flight.origin(), located.name(),
-                    destination.dimension().location().toString(), located.pos().getX(), located.pos().getY(), located.pos().getZ());
+            note(server, destination, located.pos().getX(), located.pos().getY(), located.pos().getZ(), flight.origin(), located.name(), false,
+                    "message.astra_dock.placing", flight.origin(), located.name());
         }
         Snapshot snapshot = Snapshot.take(rocket);
         Vec3 at = new Vec3(located.pos().getX() + 0.5, located.pos().getY() + 0.125, located.pos().getZ() + 0.5);
         Rocket arrived = move(from, destination, rocket, at);
         if (arrived == null) {
             if (flight.claimError()) {
-                tell(server, "message.astra_dock.arrival_error", flight.origin(), located.name());
+                note(server, from, rocket.getBlockX(), rocket.getBlockY(), rocket.getBlockZ(), flight.origin(), located.name(), true,
+                        "message.astra_dock.arrival_error", flight.origin(), located.name());
             }
             return false;
         }
         park(arrived);
         snapshot.restoreIfMissing(arrived);
+        applyKeptFuel(arrived, flight);
         RocketRoute parked = RocketRoute.resume(flight.stops(), flight.nextCursor());
         parked.write(arrived);
         RocketRoute.Choice upcoming = parked.choose(located.name());
         Object next = upcoming == null ? Component.translatable("message.astra_dock.no_further_stop").getString() : upcoming.name();
         forgetAfterLanding(server, flights, flight, destination, located.pos());
-        tell(server, "message.astra_dock.arrived", flight.origin(), located.name(), next);
+        note(server, destination, located.pos().getX(), located.pos().getY(), located.pos().getZ(), flight.origin(), located.name(), true,
+                "message.astra_dock.arrived", flight.origin(), located.name(), next);
         return true;
     }
 
@@ -182,7 +192,8 @@ public final class Arrival {
             remember(flights, flight, rocket, true);
         }
         if (flight.claimError()) {
-            tell(server, "message.astra_dock.arrival_error", flight.origin(), flight.destination());
+            note(server, level, flight.x(), flight.y(), flight.z(), flight.origin(), flight.destination(), true,
+                    "message.astra_dock.arrival_error", flight.origin(), flight.destination());
         }
     }
 
@@ -335,12 +346,34 @@ public final class Arrival {
         }
     }
 
-    private static void tell(MinecraftServer server, String key, Object... args) {
+    private static void note(MinecraftServer server, ServerLevel level, int x, int y, int z, String origin, String destination, boolean actionBar, String key, Object... args) {
         Component message = Messages.text(key, args);
-        AstraDock.LOGGER.info("{}", message.getString());
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            player.sendSystemMessage(message);
+        ServerLevel where = level != null ? level : server.getLevel(ServerLevel.OVERWORLD);
+        FlightLog.post(where, new BlockPos(x, y, z), origin, destination, message, actionBar && level != null);
+    }
+
+    private static void applyKeptFuel(Rocket arrived, Flights.Flight flight) {
+        CommonStorage<FluidResource> tank = arrived.fluidContainer();
+        if (tank == null) {
+            return;
         }
+        long kept = Math.max(0L, flight.fuelAmount());
+        long have = tank.getAmount(0);
+        if (have > kept) {
+            FluidResource resource = tank.getResource(0);
+            if (resource != null && resource != FluidResource.BLANK) {
+                tank.extract(resource, have - kept, false);
+            }
+        } else if (have == 0 && kept > 0 && flight.fuelId() != null && !flight.fuelId().isEmpty()) {
+            ResourceLocation id = ResourceLocation.tryParse(flight.fuelId());
+            if (id != null) {
+                Fluid fluid = BuiltInRegistries.FLUID.get(id);
+                if (fluid != null && fluid != Fluids.EMPTY) {
+                    tank.insert(FluidResource.of(fluid), kept, false);
+                }
+            }
+        }
+        UpdateManager.batch(tank);
     }
 
     private record Held(String dimension, int x, int z) {
@@ -349,16 +382,13 @@ public final class Arrival {
     private record Later(String dimension, int x, int z, int tick) {
     }
 
-    private record Snapshot(List<ItemStack> items, FluidResource fluid, long amount) {
+    private record Snapshot(List<ItemStack> items) {
         private static Snapshot take(Rocket rocket) {
             List<ItemStack> items = new ArrayList<>();
             for (int i = 0; i < rocket.inventory().getContainerSize(); i++) {
                 items.add(rocket.inventory().getItem(i).copy());
             }
-            CommonStorage<FluidResource> tank = rocket.fluidContainer();
-            FluidResource fluid = tank == null ? FluidResource.BLANK : tank.getResource(0);
-            long amount = tank == null || fluid == null ? 0L : tank.getAmount(0);
-            return new Snapshot(items, fluid == null ? FluidResource.BLANK : fluid, amount);
+            return new Snapshot(items);
         }
 
         private void restoreIfMissing(Rocket rocket) {
@@ -381,10 +411,6 @@ public final class Arrival {
                 for (int i = 0; i < items.size() && i < size; i++) {
                     rocket.inventory().setItem(i, items.get(i).copy());
                 }
-            }
-            CommonStorage<FluidResource> tank = rocket.fluidContainer();
-            if (tank != null && amount > 0 && tank.getAmount(0) == 0 && fluid != null && fluid != FluidResource.BLANK) {
-                tank.insert(fluid, amount, false);
             }
         }
     }
