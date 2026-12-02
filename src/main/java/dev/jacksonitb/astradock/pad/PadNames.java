@@ -4,23 +4,19 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-import org.joml.Quaternionf;
-import org.joml.Vector3f;
-
-import com.mojang.math.Transformation;
-
 import earth.terrarium.adastra.common.tags.ModBlockTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.DoubleTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
@@ -68,7 +64,8 @@ public final class PadNames extends SavedData {
                 return Component.translatable("message.astra_dock.pad_taken", name);
             }
         }
-        UUID label = ensureLabel(level, controller, name, current == null ? null : current.label);
+        discardLabel(level, current);
+        UUID label = spawnLabel(level, controller, name);
         entries.put(key, new Entry(name, label));
         setDirty();
         return Component.translatable("message.astra_dock.pad_named", name);
@@ -95,30 +92,34 @@ public final class PadNames extends SavedData {
         return stripped.length() <= MAX_LENGTH ? stripped : stripped.substring(0, MAX_LENGTH);
     }
 
-    private UUID ensureLabel(ServerLevel level, BlockPos controller, String name, UUID existing) {
-        if (existing != null) {
-            Entity entity = level.getEntity(existing);
-            if (entity instanceof Display.TextDisplay display && !display.isRemoved()) {
-                display.setText(labelText(name));
-                return existing;
-            }
-        }
-        Display.TextDisplay display = new Display.TextDisplay(EntityType.TEXT_DISPLAY, level);
-        display.setText(labelText(name));
-        display.setBillboardConstraints(Display.BillboardConstraints.CENTER);
-        display.setBackgroundColor(0x66000000);
-        display.setSeeThrough(true);
-        display.setLineWidth(120);
-        display.setViewRange(0.4F);
-        display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.7F, 0.7F, 0.7F), new Quaternionf()));
-        display.setInvulnerable(true);
-        display.setSilent(true);
-        display.setNoGravity(true);
-        display.addTag("astra_dock_pad_label");
+    private UUID spawnLabel(ServerLevel level, BlockPos controller, String name) {
         Vec3 at = Vec3.atCenterOf(controller).add(0.0, 0.45, 0.0);
-        display.setPos(at.x, at.y, at.z);
-        level.addFreshEntity(display);
-        return display.getUUID();
+        CompoundTag tag = new CompoundTag();
+        tag.putString("id", "minecraft:text_display");
+        tag.putString("text", Component.Serializer.toJson(labelText(name), level.registryAccess()));
+        tag.putString("billboard", "center");
+        tag.putInt("line_width", 120);
+        tag.putInt("background", 0x66000000);
+        tag.putBoolean("see_through", true);
+        tag.putBoolean("shadow", false);
+        tag.putFloat("view_range", 0.5F);
+        ListTag pos = new ListTag();
+        pos.add(DoubleTag.valueOf(at.x));
+        pos.add(DoubleTag.valueOf(at.y));
+        pos.add(DoubleTag.valueOf(at.z));
+        tag.put("Pos", pos);
+        Entity entity = EntityType.loadEntityRecursive(tag, level, EntitySpawnReason.COMMAND, created -> {
+            created.setInvulnerable(true);
+            created.setSilent(true);
+            created.setNoGravity(true);
+            created.addTag("astra_dock_pad_label");
+            return created;
+        });
+        if (entity == null) {
+            return null;
+        }
+        level.addFreshEntity(entity);
+        return entity.getUUID();
     }
 
     private static Component labelText(String name) {
