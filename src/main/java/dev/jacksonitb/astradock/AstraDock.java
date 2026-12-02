@@ -39,7 +39,8 @@ public class AstraDock {
                     .mapColor(MapColor.COLOR_GRAY)
                     .strength(5.0F, 6.0F)
                     .sound(SoundType.METAL)
-                    .requiresCorrectToolForDrops()));
+                    .requiresCorrectToolForDrops()
+                    .isRedstoneConductor((state, level, pos) -> false)));
 
     public static final DeferredItem<BlockItem> ROCKET_DOCK_ITEM = ITEMS.registerSimpleBlockItem(ROCKET_DOCK);
 
