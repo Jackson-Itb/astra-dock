@@ -12,6 +12,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
@@ -30,6 +31,7 @@ public class AstraDock {
 
     public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(MOD_ID);
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MOD_ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, MOD_ID);
     public static final DeferredRegister<CreativeModeTab> CREATIVE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MOD_ID);
 
     public static final DeferredBlock<RocketDockBlock> ROCKET_DOCK = BLOCKS.register("rocket_dock",
@@ -41,6 +43,9 @@ public class AstraDock {
 
     public static final DeferredItem<BlockItem> ROCKET_DOCK_ITEM = ITEMS.registerSimpleBlockItem(ROCKET_DOCK);
 
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<RocketDockBlockEntity>> ROCKET_DOCK_BE = BLOCK_ENTITIES.register("rocket_dock",
+            () -> BlockEntityType.Builder.of(RocketDockBlockEntity::new, ROCKET_DOCK.get()).build(null));
+
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> TAB = CREATIVE_TABS.register("astra_dock", () -> CreativeModeTab.builder()
             .title(Component.translatable("itemGroup.astra_dock"))
             .withTabsBefore(CreativeModeTabs.COMBAT)
@@ -51,6 +56,7 @@ public class AstraDock {
     public AstraDock(IEventBus modBus) {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
+        BLOCK_ENTITIES.register(modBus);
         CREATIVE_TABS.register(modBus);
         modBus.addListener(AstraDock::registerCapabilities);
     }

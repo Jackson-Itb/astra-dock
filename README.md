@@ -6,8 +6,8 @@ Automation addon for Ad Astra on NeoForge 1.21.1. Create is not a dependency. Fu
 
 The same Rocket Dock now exposes the parked rocket's fuel tank.
 
-- A mechanical pump or fluid pipe against any face of the dock fills that tank.
-- The rocket still decides which fluids count as fuel. Oil goes into a tier 1 rocket. The wrong fluid is refused.
+- A mechanical pump or fluid pipe against any face of the dock fills that tank. The pipe should open toward the dock the same way it opens toward a basin.
+- The rocket still decides which fluids count as fuel. A tier 1 rocket takes Oil or Rocket Fuel, not water. The wrong fluid is refused.
 - Pulling from the dock drains the tank.
 - Funnels still move only the eight cargo slots. The bucket slots in the rocket GUI are unchanged.
 - A fueled rocket sitting on a powered launch pad will start Ad Astra's countdown by itself. Leave the pad unpowered while you load it.
@@ -45,6 +45,6 @@ Java 21.
 ./gradlew build
 ```
 
-The mod jar is `build/libs/astra_dock-0.2.0.jar`.
+The mod jar is `build/libs/astra_dock-0.2.1.jar`.
 
 A push to `main` builds the jar in GitHub Actions.
