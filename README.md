@@ -2,17 +2,18 @@
 
 Automation addon for Ad Astra on NeoForge 1.21.1. Create is not a dependency. Funnels, fluid pipes, and redstone use the normal block capabilities and neighbor signals.
 
-## Phase 3
+## Phase 4
 
-A redstone pulse into the dock starts Ad Astra's 10 second countdown. The launch pad stays unpowered.
+Right-click any piece of a launch pad with an empty hand. Type a name, like `Earth 1` or `Moon 2`, and save it.
 
-- Pulse once to start. Pulse again before liftoff to cancel. Cancelling puts the fuel back. Ad Astra takes the fuel when the countdown starts, not at liftoff.
-- A button works. The signal can drop right away. Only a second pulse cancels.
-- The dock does not pick a planet. Chat and `latest.log` both say that no destination is set.
-- An empty rocket still explodes when it leaves the atmosphere. That explosion means the launch ran. You do not need to ride it to 600 blocks. The countdown message is the check.
-- Leave the launch pad unpowered. A powered pad launches on its own.
+- The name floats above the center of the pad.
+- Two pads cannot share a name, even on different planets.
+- An empty name clears it. Breaking the pad clears it.
+- A rocket sitting on the center does not block this. Click an edge piece.
+- Hold an item and the click does something else, so a wrench still works.
+- Names are not destinations. Launching still goes nowhere and an empty rocket still explodes.
 
-Phase 2, cargo and fuel, stays at [v0.2.1](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.2.1). Phase 1, cargo only, is [v0.1.0](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.1.0).
+Phase 3, redstone launch, stays at [v0.3.1](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.3.1). Phase 2 is [v0.2.1](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.2.1). Phase 1 is [v0.1.0](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.1.0).
 
 ## Place it
 
@@ -29,13 +30,14 @@ Pack: NeoForge 1.21.1, Ad Astra 1.16.26, Create 6.0.10, plus the dependencies th
 3. Point a funnel at the dock. Cargo goes into the rocket's item grid.
 4. Pump Ad Astra fuel into the dock. The rocket's fuel bar fills. No buckets are used.
 5. Put a lever on the dock, or run redstone dust into the dock. A lever on another block in the platform does not count, even diagonally. Pulse it. Chat should say the countdown started and that no destination is set. Pulse again to cancel, or let it lift off. The dock does not pass that signal up into the launch pad.
+6. Empty your hand and right-click the pad. Name it. The name should hang over the center. Name a second pad the same thing and chat should refuse it.
 
-Break the dock with a pickaxe. It drops itself. Docks placed in 0.2.1 keep working. You do not have to replace them.
+Break the dock with a pickaxe. It drops itself.
 
 ## Not in this build
 
-- No destination picking.
-- No named landing pads.
+- No destination picking. A named pad is only a label.
+- No dock history screen.
 - No change to the lander.
 
 ## Build
@@ -46,6 +48,6 @@ Java 21.
 ./gradlew build
 ```
 
-The mod jar is `build/libs/astra_dock-0.3.1.jar`.
+The mod jar is `build/libs/astra_dock-0.4.0.jar`.
 
 A push to `main` builds the jar in GitHub Actions.

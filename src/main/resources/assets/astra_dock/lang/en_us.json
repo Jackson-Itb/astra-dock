@@ -10,5 +10,12 @@
   "message.astra_dock.countdown": "Rocket Dock at %s %s %s started the countdown. No destination is set. This will not travel to another planet or dimension. Pulse redstone again before liftoff to cancel. An empty rocket still explodes when it leaves the atmosphere. That explosion means the launch worked.",
   "message.astra_dock.cancelled": "Rocket Dock at %s %s %s cancelled the countdown and put the fuel back. No destination was set.",
   "message.astra_dock.liftoff": "Rocket Dock at %s %s %s: liftoff. No destination is set, so Ad Astra will not open a trip to another planet. If nobody is riding, the rocket explodes at atmosphere height. That is Ad Astra, and it means this launch ran.",
-  "message.astra_dock.rocket_lost": "Rocket Dock at %s %s %s lost the rocket during countdown."
+  "message.astra_dock.rocket_lost": "Rocket Dock at %s %s %s lost the rocket during countdown.",
+  "screen.astra_dock.pad_name": "Name this launch pad",
+  "screen.astra_dock.pad_save": "Save",
+  "screen.astra_dock.pad_cancel": "Cancel",
+  "message.astra_dock.pad_named": "Launch pad named %s. Rockets do not fly there yet.",
+  "message.astra_dock.pad_cleared": "Launch pad name cleared.",
+  "message.astra_dock.pad_taken": "Another pad is already named %s.",
+  "message.astra_dock.pad_missing": "That is not a launch pad anymore."
 }

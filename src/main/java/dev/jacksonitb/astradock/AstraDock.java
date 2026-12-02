@@ -4,6 +4,9 @@ import org.slf4j.Logger;
 
 import com.mojang.logging.LogUtils;
 
+import dev.jacksonitb.astradock.network.OpenPadScreenPayload;
+import dev.jacksonitb.astradock.network.SetPadNamePayload;
+import dev.jacksonitb.astradock.pad.PadEvents;
 import dev.jacksonitb.astradock.inventory.RocketCargoHandler;
 import dev.jacksonitb.astradock.inventory.RocketFuelHandler;
 import net.minecraft.core.registries.Registries;
@@ -17,8 +20,11 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
@@ -60,6 +66,9 @@ public class AstraDock {
         BLOCK_ENTITIES.register(modBus);
         CREATIVE_TABS.register(modBus);
         modBus.addListener(AstraDock::registerCapabilities);
+        modBus.addListener(AstraDock::registerPayloads);
+        NeoForge.EVENT_BUS.addListener(PadEvents::onUse);
+        NeoForge.EVENT_BUS.addListener(PadEvents::onBreak);
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
@@ -75,5 +84,11 @@ public class AstraDock {
             }
             return new RocketFuelHandler(level, pos, side);
         }, ROCKET_DOCK.get());
+    }
+
+    private static void registerPayloads(RegisterPayloadHandlersEvent event) {
+        PayloadRegistrar registrar = event.registrar("1");
+        registrar.playToClient(OpenPadScreenPayload.TYPE, OpenPadScreenPayload.STREAM_CODEC, OpenPadScreenPayload::handle);
+        registrar.playToServer(SetPadNamePayload.TYPE, SetPadNamePayload.STREAM_CODEC, SetPadNamePayload::handle);
     }
 }

@@ -5,12 +5,12 @@ issueTrackerURL = "https://github.com/Jackson-Itb/astra-dock/issues"
 
 [[mods]]
 modId = "astra_dock"
-version = "0.3.1"
+version = "0.4.0"
 displayName = "Astra Dock"
 authors = "Jackson-Itb"
 description = '''
-Phase 3 of rocket automation for Ad Astra.
-The Rocket Dock loads cargo, fills the fuel tank, and starts Ad Astra's launch countdown from a redstone pulse.
+Phase 4 of rocket automation for Ad Astra.
+Launch pads can be named. The dock still loads, fuels, and launches. Names are not destinations yet.
 '''
 
 [[dependencies.astra_dock]]

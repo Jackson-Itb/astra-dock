@@ -66,11 +66,13 @@ public final class RocketFinder {
                     }
                     cursor.setWithOffset(dockPos, dx, dy, dz);
                     BlockState state = level.getBlockState(cursor);
-                    if (!state.is(ModBlockTags.LAUNCH_PADS) || !state.hasProperty(LaunchPadBlock.PART)) {
+                    if (!state.is(ModBlockTags.LAUNCH_PADS)) {
                         continue;
                     }
-                    LaunchPadPartProperty part = state.getValue(LaunchPadBlock.PART);
-                    BlockPos center = cursor.immutable().south(part.xOffset()).west(part.yOffset());
+                    BlockPos center = controllerOf(state, cursor);
+                    if (center == null) {
+                        continue;
+                    }
                     double distance = center.distSqr(dockPos);
                     if (distance < bestDistance) {
                         best = center;
@@ -80,5 +82,13 @@ public final class RocketFinder {
             }
         }
         return best;
+    }
+
+    public static BlockPos controllerOf(BlockState state, BlockPos pos) {
+        if (state == null || pos == null || !state.is(ModBlockTags.LAUNCH_PADS) || !state.hasProperty(LaunchPadBlock.PART)) {
+            return null;
+        }
+        LaunchPadPartProperty part = state.getValue(LaunchPadBlock.PART);
+        return pos.immutable().south(part.xOffset()).west(part.yOffset());
     }
 }

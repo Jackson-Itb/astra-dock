@@ -1,0 +1,181 @@
+package dev.jacksonitb.astradock.pad;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import com.mojang.math.Transformation;
+
+import earth.terrarium.adastra.common.tags.ModBlockTags;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.saveddata.SavedData;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Pad names live in the overworld save so Earth 1 and Moon 2 cannot collide.
+ * Nothing reads them for flight yet.
+ */
+public final class PadNames extends SavedData {
+    private static final String ID = "astra_dock_pad_names";
+    private static final int MAX_LENGTH = 32;
+    private final Map<String, Entry> entries = new HashMap<>();
+
+    public PadNames() {
+    }
+
+    public static PadNames get(MinecraftServer server) {
+        ServerLevel overworld = server.getLevel(ServerLevel.OVERWORLD);
+        return overworld.getDataStorage().computeIfAbsent(new Factory<>(PadNames::new, PadNames::load), ID);
+    }
+
+    public String nameAt(ServerLevel level, BlockPos controller) {
+        Entry entry = entries.get(key(level, controller));
+        return entry == null ? "" : entry.name;
+    }
+
+    public Component rename(ServerLevel level, BlockPos controller, String raw) {
+        String name = sanitize(raw);
+        String key = key(level, controller);
+        Entry current = entries.get(key);
+        if (name.isEmpty()) {
+            discardLabel(level, current);
+            if (current != null) {
+                entries.remove(key);
+                setDirty();
+            }
+            return Component.translatable("message.astra_dock.pad_cleared");
+        }
+        for (Map.Entry<String, Entry> other : entries.entrySet()) {
+            if (other.getKey().equals(key)) {
+                continue;
+            }
+            if (other.getValue().name.equalsIgnoreCase(name)) {
+                return Component.translatable("message.astra_dock.pad_taken", name);
+            }
+        }
+        UUID label = ensureLabel(level, controller, name, current == null ? null : current.label);
+        entries.put(key, new Entry(name, label));
+        setDirty();
+        return Component.translatable("message.astra_dock.pad_named", name);
+    }
+
+    public void forget(ServerLevel level, BlockPos controller) {
+        Entry current = entries.remove(key(level, controller));
+        if (current == null) {
+            return;
+        }
+        discardLabel(level, current);
+        setDirty();
+    }
+
+    private static String sanitize(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String stripped = ChatFormatting.stripFormatting(raw.trim());
+        if (stripped == null) {
+            return "";
+        }
+        stripped = stripped.replace('\n', ' ').replace('\r', ' ').trim();
+        return stripped.length() <= MAX_LENGTH ? stripped : stripped.substring(0, MAX_LENGTH);
+    }
+
+    private UUID ensureLabel(ServerLevel level, BlockPos controller, String name, UUID existing) {
+        if (existing != null) {
+            Entity entity = level.getEntity(existing);
+            if (entity instanceof Display.TextDisplay display && !display.isRemoved()) {
+                display.setText(labelText(name));
+                return existing;
+            }
+        }
+        Display.TextDisplay display = new Display.TextDisplay(EntityType.TEXT_DISPLAY, level);
+        display.setText(labelText(name));
+        display.setBillboardConstraints(Display.BillboardConstraints.CENTER);
+        display.setBackgroundColor(0x66000000);
+        display.setSeeThrough(true);
+        display.setLineWidth(120);
+        display.setViewRange(0.4F);
+        display.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(0.7F, 0.7F, 0.7F), new Quaternionf()));
+        display.setInvulnerable(true);
+        display.setSilent(true);
+        display.setNoGravity(true);
+        display.addTag("astra_dock_pad_label");
+        Vec3 at = Vec3.atCenterOf(controller).add(0.0, 0.45, 0.0);
+        display.setPos(at.x, at.y, at.z);
+        level.addFreshEntity(display);
+        return display.getUUID();
+    }
+
+    private static Component labelText(String name) {
+        return Component.literal(name).withStyle(ChatFormatting.AQUA);
+    }
+
+    private static void discardLabel(ServerLevel level, Entry entry) {
+        if (entry == null || entry.label == null) {
+            return;
+        }
+        Entity entity = level.getEntity(entry.label);
+        if (entity != null) {
+            entity.discard();
+        }
+    }
+
+    public static boolean stillPad(ServerLevel level, BlockPos controller) {
+        BlockState state = level.getBlockState(controller);
+        return state.is(ModBlockTags.LAUNCH_PADS);
+    }
+
+    private static String key(ServerLevel level, BlockPos pos) {
+        return level.dimension().location() + "@" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
+    }
+
+    public static PadNames load(CompoundTag tag, HolderLookup.Provider registries) {
+        PadNames names = new PadNames();
+        ListTag list = tag.getList("Pads", Tag.TAG_COMPOUND);
+        for (int i = 0; i < list.size(); i++) {
+            CompoundTag row = list.getCompound(i);
+            String key = row.getString("Key");
+            String name = row.getString("Name");
+            if (key.isEmpty() || name.isEmpty()) {
+                continue;
+            }
+            UUID label = row.hasUUID("Label") ? row.getUUID("Label") : null;
+            names.entries.put(key, new Entry(name, label));
+        }
+        return names;
+    }
+
+    @Override
+    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+        ListTag list = new ListTag();
+        for (Map.Entry<String, Entry> entry : entries.entrySet()) {
+            CompoundTag row = new CompoundTag();
+            row.putString("Key", entry.getKey());
+            row.putString("Name", entry.getValue().name);
+            if (entry.getValue().label != null) {
+                row.putUUID("Label", entry.getValue().label);
+            }
+            list.add(row);
+        }
+        tag.put("Pads", list);
+        return tag;
+    }
+
+    private record Entry(String name, UUID label) {
+    }
+}
