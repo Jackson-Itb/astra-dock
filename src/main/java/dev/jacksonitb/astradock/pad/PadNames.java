@@ -18,13 +18,16 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * Pad names live in the overworld save so Earth 1 and Moon 2 cannot collide.
- * Nothing reads them for flight yet.
  */
 public final class PadNames extends SavedData {
     private static final String ID = "astra_dock_pad_names";
@@ -146,8 +149,50 @@ public final class PadNames extends SavedData {
         return state.is(ModBlockTags.LAUNCH_PADS);
     }
 
-    private static String key(ServerLevel level, BlockPos pos) {
+    public static String cleanName(String raw) {
+        return sanitize(raw);
+    }
+
+    public Located find(String raw) {
+        String wanted = sanitize(raw);
+        if (wanted.isEmpty()) {
+            return null;
+        }
+        for (Map.Entry<String, Entry> entry : entries.entrySet()) {
+            if (!entry.getValue().name.equalsIgnoreCase(wanted)) {
+                continue;
+            }
+            Located located = parse(entry.getKey(), entry.getValue().name);
+            if (located != null) {
+                return located;
+            }
+        }
+        return null;
+    }
+
+    public static String key(ServerLevel level, BlockPos pos) {
         return level.dimension().location() + "@" + pos.getX() + "," + pos.getY() + "," + pos.getZ();
+    }
+
+    private static Located parse(String key, String name) {
+        int at = key.indexOf('@');
+        if (at <= 0 || at >= key.length() - 1) {
+            return null;
+        }
+        ResourceLocation id = ResourceLocation.tryParse(key.substring(0, at));
+        String[] parts = key.substring(at + 1).split(",");
+        if (id == null || parts.length != 3) {
+            return null;
+        }
+        try {
+            BlockPos pos = new BlockPos(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+            return new Located(ResourceKey.create(Registries.DIMENSION, id), pos, name);
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    public record Located(ResourceKey<Level> dimension, BlockPos pos, String name) {
     }
 
     public static PadNames load(CompoundTag tag, HolderLookup.Provider registries) {

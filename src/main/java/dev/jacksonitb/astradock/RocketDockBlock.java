@@ -41,5 +41,6 @@ public class RocketDockBlock extends Block implements EntityBlock {
         tooltip.add(Component.translatable("block.astra_dock.rocket_dock.tooltip").withStyle(ChatFormatting.GRAY));
         tooltip.add(Component.translatable("block.astra_dock.rocket_dock.tooltip.fuel").withStyle(ChatFormatting.DARK_GRAY));
         tooltip.add(Component.translatable("block.astra_dock.rocket_dock.tooltip.redstone").withStyle(ChatFormatting.DARK_GRAY));
+        tooltip.add(Component.translatable("block.astra_dock.rocket_dock.tooltip.schedule").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

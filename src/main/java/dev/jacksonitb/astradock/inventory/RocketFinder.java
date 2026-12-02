@@ -1,5 +1,7 @@
 package dev.jacksonitb.astradock.inventory;
 
+import java.util.UUID;
+
 import earth.terrarium.adastra.common.blocks.LaunchPadBlock;
 import earth.terrarium.adastra.common.blocks.properties.LaunchPadPartProperty;
 import earth.terrarium.adastra.common.entities.vehicles.Rocket;
@@ -44,6 +46,37 @@ public final class RocketFinder {
             }
         }
         return best;
+    }
+
+    public static BlockPos padUnder(Level level, Rocket rocket) {
+        BlockPos feet = rocket.blockPosition();
+        BlockPos controller = controllerOf(level.getBlockState(feet), feet);
+        if (controller != null) {
+            return controller;
+        }
+        BlockPos below = feet.below();
+        return controllerOf(level.getBlockState(below), below);
+    }
+
+    public static Rocket findParkedAt(Level level, BlockPos center, UUID except) {
+        if (level == null || center == null) {
+            return null;
+        }
+        AABB box = new AABB(
+                center.getX() - 1.0, center.getY(), center.getZ() - 1.0,
+                center.getX() + 2.0, center.getY() + 8.0, center.getZ() + 2.0);
+        for (Rocket rocket : level.getEntitiesOfClass(Rocket.class, box, RocketFinder::isParked)) {
+            if (except != null && except.equals(rocket.getUUID())) {
+                continue;
+            }
+            double dx = rocket.getX() - (center.getX() + 0.5);
+            double dz = rocket.getZ() - (center.getZ() + 0.5);
+            if (dx * dx + dz * dz > 1.0 || rocket.getY() < center.getY() || rocket.getY() > center.getY() + 2.0) {
+                continue;
+            }
+            return rocket;
+        }
+        return null;
     }
 
     private static boolean isParked(Rocket rocket) {

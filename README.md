@@ -2,18 +2,19 @@
 
 Automation addon for Ad Astra on NeoForge 1.21.1. Create is not a dependency. Funnels, fluid pipes, and redstone use the normal block capabilities and neighbor signals.
 
-## Phase 4
+## Phase 5
 
-Right-click any piece of a launch pad with an empty hand. Type a name, like `Earth 1` or `Moon 2`, and save it.
+Name the pads, then give a rocket a schedule. A redstone launch reads the next stop and, once the rocket leaves the atmosphere, places that same rocket on the destination pad. Cargo and fuel stay in it. It does not become a lander, and it does not play the landing animation.
 
-- The name floats a few blocks above the center, clear of a parked rocket.
-- Two pads cannot share a name, even on different planets.
-- An empty name clears it. Breaking the pad clears it.
-- A rocket sitting on the center does not block this. Click an edge piece.
-- Hold an item and the click does something else, so a wrench still works.
-- Names are not destinations. Launching still goes nowhere and an empty rocket still explodes.
+- Empty hand, right-click a pad: name it. Names are unique, even across planets.
+- Sneak, empty hand, right-click a pad: schedule. Add names in order, such as `Moon 2` then `Earth 1`.
+- The list is saved on that pad and copied onto the parked rocket. The rocket keeps the list, so the next dock launch continues it.
+- No schedule still explodes at atmosphere height. That is unchanged.
+- If a player is riding, Ad Astra's planet screen is used instead.
+- A tier 1 rocket can reach the Moon. Mars needs tier 2, Venus and Mercury need tier 3, Glacio needs tier 4. The launch is refused before fuel is spent.
+- The destination pad has to be empty. If a rocket is sitting there, the incoming one waits above the atmosphere.
 
-Phase 3, redstone launch, stays at [v0.3.1](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.3.1). Phase 2 is [v0.2.1](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.2.1). Phase 1 is [v0.1.0](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.1.0).
+Phase 4 names are [v0.4.0](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.4.0). Phase 3 redstone launch is [v0.3.1](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.3.1). Phase 2 is [v0.2.1](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.2.1). Phase 1 is [v0.1.0](https://github.com/Jackson-Itb/astra-dock/releases/tag/v0.1.0).
 
 ## Place it
 
@@ -29,16 +30,17 @@ Pack: NeoForge 1.21.1, Ad Astra 1.16.26, Create 6.0.10, plus the dependencies th
 2. Place it next to an unpowered launch pad and set a rocket on the center.
 3. Point a funnel at the dock. Cargo goes into the rocket's item grid.
 4. Pump Ad Astra fuel into the dock. The rocket's fuel bar fills. No buckets are used.
-5. Put a lever on the dock, or run redstone dust into the dock. A lever on another block in the platform does not count, even diagonally. Pulse it. Chat should say the countdown started and that no destination is set. Pulse again to cancel, or let it lift off. The dock does not pass that signal up into the launch pad.
-6. Empty your hand and right-click the pad. Name it. The name should hang over the center. Name a second pad the same thing and chat should refuse it.
+5. Put a lever on the dock, or run redstone dust into the dock. A lever on another block in the platform does not count, even diagonally.
+6. Empty your hand and right-click the pad. Name it `Earth 1`. Name a second pad `Moon 2`. The same name is refused.
+7. Sneak and right-click `Earth 1` with an empty hand. Add `Moon 2`, then `Earth 1`, and save.
+8. Pulse the lever. Chat should name `Moon 2`. Pulse again to cancel, or let it lift off. When it clears the atmosphere it should appear on `Moon 2` with the cargo still inside. Put a dock there and pulse that one. The next stop is `Earth 1`.
 
 Break the dock with a pickaxe. It drops itself.
 
 ## Not in this build
 
-- No destination picking. A named pad is only a label.
+- No lander, and no slow descent. The rocket is moved onto the pad.
 - No dock history screen.
-- No change to the lander.
 
 ## Build
 
@@ -48,6 +50,6 @@ Java 21.
 ./gradlew build
 ```
 
-The mod jar is `build/libs/astra_dock-0.4.0.jar`.
+The mod jar is `build/libs/astra_dock-0.5.0.jar`.
 
 A push to `main` builds the jar in GitHub Actions.

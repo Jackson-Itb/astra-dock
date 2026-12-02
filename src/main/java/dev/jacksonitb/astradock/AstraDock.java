@@ -5,8 +5,11 @@ import org.slf4j.Logger;
 import com.mojang.logging.LogUtils;
 
 import dev.jacksonitb.astradock.network.OpenPadScreenPayload;
+import dev.jacksonitb.astradock.network.OpenSchedulePayload;
 import dev.jacksonitb.astradock.network.SetPadNamePayload;
+import dev.jacksonitb.astradock.network.SetSchedulePayload;
 import dev.jacksonitb.astradock.pad.PadEvents;
+import dev.jacksonitb.astradock.schedule.Arrival;
 import dev.jacksonitb.astradock.inventory.RocketCargoHandler;
 import dev.jacksonitb.astradock.inventory.RocketFuelHandler;
 import net.minecraft.core.registries.Registries;
@@ -69,6 +72,7 @@ public class AstraDock {
         modBus.addListener(AstraDock::registerPayloads);
         NeoForge.EVENT_BUS.addListener(PadEvents::onUse);
         NeoForge.EVENT_BUS.addListener(PadEvents::onBreak);
+        NeoForge.EVENT_BUS.addListener(Arrival::onRocketTick);
     }
 
     private static void registerCapabilities(RegisterCapabilitiesEvent event) {
@@ -87,8 +91,10 @@ public class AstraDock {
     }
 
     private static void registerPayloads(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        PayloadRegistrar registrar = event.registrar("2");
         registrar.playToClient(OpenPadScreenPayload.TYPE, OpenPadScreenPayload.STREAM_CODEC, OpenPadScreenPayload::handle);
         registrar.playToServer(SetPadNamePayload.TYPE, SetPadNamePayload.STREAM_CODEC, SetPadNamePayload::handle);
+        registrar.playToClient(OpenSchedulePayload.TYPE, OpenSchedulePayload.STREAM_CODEC, OpenSchedulePayload::handle);
+        registrar.playToServer(SetSchedulePayload.TYPE, SetSchedulePayload.STREAM_CODEC, SetSchedulePayload::handle);
     }
 }

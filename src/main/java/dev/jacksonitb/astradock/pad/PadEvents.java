@@ -2,6 +2,9 @@ package dev.jacksonitb.astradock.pad;
 
 import dev.jacksonitb.astradock.inventory.RocketFinder;
 import dev.jacksonitb.astradock.network.OpenPadScreenPayload;
+import dev.jacksonitb.astradock.network.OpenSchedulePayload;
+import dev.jacksonitb.astradock.schedule.PadSchedules;
+import dev.jacksonitb.astradock.schedule.SchedulePlanner;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -32,6 +35,11 @@ public final class PadEvents {
         }
         event.setCanceled(true);
         event.setCancellationResult(InteractionResult.CONSUME);
+        if (player.isShiftKeyDown()) {
+            String stops = String.join("\n", SchedulePlanner.view(level, controller));
+            PacketDistributor.sendToPlayer(player, new OpenSchedulePayload(clicked, stops));
+            return;
+        }
         String name = PadNames.get(level.getServer()).nameAt(level, controller);
         PacketDistributor.sendToPlayer(player, new OpenPadScreenPayload(clicked, name));
     }
@@ -46,5 +54,6 @@ public final class PadEvents {
             return;
         }
         PadNames.get(level.getServer()).forget(level, controller);
+        PadSchedules.get(level.getServer()).forget(level, controller);
     }
 }

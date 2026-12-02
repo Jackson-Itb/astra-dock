@@ -5,12 +5,12 @@ issueTrackerURL = "https://github.com/Jackson-Itb/astra-dock/issues"
 
 [[mods]]
 modId = "astra_dock"
-version = "0.4.0"
+version = "0.5.0"
 displayName = "Astra Dock"
 authors = "Jackson-Itb"
 description = '''
-Phase 4 of rocket automation for Ad Astra.
-Launch pads can be named. The dock still loads, fuels, and launches. Names are not destinations yet.
+Phase 5 of rocket automation for Ad Astra.
+A schedule sends an unmanned rocket to the next named pad. The rocket is placed there. It does not become a lander.
 '''
 
 [[dependencies.astra_dock]]

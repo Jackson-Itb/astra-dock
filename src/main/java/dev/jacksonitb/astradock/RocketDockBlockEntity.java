@@ -4,6 +4,8 @@ import earth.terrarium.adastra.common.entities.vehicles.Rocket;
 import earth.terrarium.common_storage_lib.resources.fluid.FluidResource;
 import earth.terrarium.common_storage_lib.storage.base.CommonStorage;
 import dev.jacksonitb.astradock.inventory.RocketFinder;
+import dev.jacksonitb.astradock.schedule.RocketRoute;
+import dev.jacksonitb.astradock.schedule.SchedulePlanner;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -22,7 +24,7 @@ import java.util.UUID;
 
 /**
  * Redstone pulse starts Ad Astra's countdown. A second pulse before liftoff cancels it.
- * The dock never picks a planet. An empty rocket still explodes at atmosphere height.
+ * A schedule sends an unmanned rocket to the next named pad. No schedule still explodes.
  */
 public class RocketDockBlockEntity extends BlockEntity {
     private boolean wasPowered;
@@ -85,6 +87,11 @@ public class RocketDockBlockEntity extends BlockEntity {
             say(server, "message.astra_dock.not_enough_fuel");
             return;
         }
+        SchedulePlanner.Plan plan = SchedulePlanner.prepare(server, worldPosition, rocket);
+        if (plan.refusal() != null) {
+            say(server, plan.refusal());
+            return;
+        }
 
         CommonStorage<FluidResource> tank = rocket.fluidContainer();
         FluidResource resource = tank == null ? FluidResource.BLANK : tank.getResource(0);
@@ -98,12 +105,19 @@ public class RocketDockBlockEntity extends BlockEntity {
         Fluid type = resource == null ? Fluids.EMPTY : resource.getType();
         refundFluid = type == null || type == Fluids.EMPTY ? null : BuiltInRegistries.FLUID.getKey(type).toString();
         setChanged();
-        say(server, "message.astra_dock.countdown");
+        if (plan.destination() == null) {
+            say(server, "message.astra_dock.countdown");
+        } else {
+            say(server, "message.astra_dock.countdown_to", plan.destination());
+        }
     }
 
     private void cancel(ServerLevel server, Rocket rocket) {
         rocket.getEntityData().set(Rocket.IS_LAUNCHING, false);
         rocket.getEntityData().set(Rocket.LAUNCH_TICKS, -1);
+        RocketRoute route = RocketRoute.read(rocket);
+        route.clearPending();
+        route.write(rocket);
         refund(rocket);
         clearControl();
         say(server, "message.astra_dock.cancelled");
@@ -145,7 +159,13 @@ public class RocketDockBlockEntity extends BlockEntity {
     }
 
     private void announceLiftoff(ServerLevel server) {
-        say(server, "message.astra_dock.liftoff");
+        Rocket rocket = findControlled(server);
+        String destination = rocket == null ? "" : RocketRoute.read(rocket).pending();
+        if (destination.isEmpty()) {
+            say(server, "message.astra_dock.liftoff");
+        } else {
+            say(server, "message.astra_dock.liftoff_to", destination);
+        }
     }
 
     private Rocket findControlled(ServerLevel server) {
@@ -164,12 +184,20 @@ public class RocketDockBlockEntity extends BlockEntity {
         setChanged();
     }
 
-    private void say(ServerLevel server, String key) {
-        Component message = Component.translatable(key, worldPosition.getX(), worldPosition.getY(), worldPosition.getZ());
+    private void say(ServerLevel server, Component message) {
         AstraDock.LOGGER.info("{}", message.getString());
         for (ServerPlayer player : server.players()) {
             player.sendSystemMessage(message);
         }
+    }
+
+    private void say(ServerLevel server, String key, Object... extra) {
+        Object[] args = new Object[extra.length + 3];
+        args[0] = worldPosition.getX();
+        args[1] = worldPosition.getY();
+        args[2] = worldPosition.getZ();
+        System.arraycopy(extra, 0, args, 3, extra.length);
+        say(server, Component.translatable(key, args));
     }
 
     @Override
